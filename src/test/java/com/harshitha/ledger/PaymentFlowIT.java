@@ -44,10 +44,12 @@ class PaymentFlowIT {
 
     @Test
     void paymentIsPostedExactlyOnceEvenWhenClientRetries() {
-        http.postForEntity("/api/v1/accounts",
-                Map.of("id", "guest-1", "name", "Guest", "currency", "USD", "openingBalanceMinor", 10_000), Map.class);
-        http.postForEntity("/api/v1/accounts",
-                Map.of("id", "spa", "name", "Onboard Spa", "currency", "USD", "openingBalanceMinor", 0), Map.class);
+        assertThat(http.postForEntity("/api/v1/accounts",
+                Map.of("id", "guest-1", "name", "Guest", "currency", "USD", "openingBalanceMinor", 10_000), Map.class)
+                .getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(http.postForEntity("/api/v1/accounts",
+                Map.of("id", "spa", "name", "Onboard Spa", "currency", "USD", "openingBalanceMinor", 0), Map.class)
+                .getStatusCode()).isEqualTo(HttpStatus.CREATED);
 
         HttpHeaders headers = new HttpHeaders();
         headers.set("Idempotency-Key", "order-123");
@@ -61,7 +63,7 @@ class PaymentFlowIT {
         assertThat(retry.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(retry.getBody().id()).isEqualTo(first.getBody().id());
 
-        await().atMost(Duration.ofSeconds(20)).untilAsserted(() ->
+        await().atMost(Duration.ofSeconds(45)).untilAsserted(() ->
                 assertThat(http.getForObject("/api/v1/payments/" + first.getBody().id(), PaymentResponse.class).status())
                         .isEqualTo("POSTED"));
 

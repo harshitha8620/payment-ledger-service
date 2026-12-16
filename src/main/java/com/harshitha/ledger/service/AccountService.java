@@ -29,9 +29,13 @@ public class AccountService {
         Account account = new Account(id, name, currency);
         if (openingBalanceMinor > 0) {
             account.credit(openingBalanceMinor);
+        }
+        // Insert the account row first: ledger_entries.account_id has a foreign key to accounts.
+        accounts.saveAndFlush(account);
+        if (openingBalanceMinor > 0) {
             entries.save(new LedgerEntry(null, id, EntryDirection.CREDIT, openingBalanceMinor, "Opening balance"));
         }
-        return accounts.save(account);
+        return account;
     }
 
     @Transactional(readOnly = true)
